@@ -7,6 +7,13 @@ import routes from './routes/index.js';
 
 dotenv.config();
 
+// Basic startup checks for required env vars to help debugging sign-in issues
+const requiredEnv = ['DATABASE_URL', 'JWT_SECRET'];
+const missing = requiredEnv.filter((k) => !process.env[k]);
+if (missing.length > 0) {
+  console.warn(`Warning: missing required env vars: ${missing.join(', ')}. Check backend/.env or environment configuration.`);
+}
+
 const app = express();
 const PORT = process.env.PORT || 3000;
 
@@ -34,8 +41,13 @@ app.use('/api', routes);
 
 // Error handler
 app.use((err, req, res, next) => {
-  console.error(err.stack);
-  res.status(500).json({ error: 'Internal server error' });
+  console.error(err.stack || err);
+  // Provide more detail in non-production for easier debugging
+  if (process.env.NODE_ENV === 'production') {
+    res.status(500).json({ error: 'Internal server error' });
+  } else {
+    res.status(500).json({ error: err.message || 'Internal server error' });
+  }
 });
 
 // 404 handler

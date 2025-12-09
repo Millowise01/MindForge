@@ -1,0 +1,6 @@
+{
+    "python.analysis.extraPaths": [
+        "c:\\Users\\admin\\.vscode\\extensions\\ms-security.ms-sentinel-1.0.0\\python",
+        "c:\\Users\\admin\\.vscode\\extensions\\ms-security.ms-sentinel-1.1.1\\python"
+    ]
+}

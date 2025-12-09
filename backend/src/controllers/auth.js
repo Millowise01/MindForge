@@ -11,6 +11,10 @@ export async function register(req, res) {
   }
 
   try {
+    if (!process.env.JWT_SECRET) {
+      console.error('JWT_SECRET is not set. Cannot sign tokens.');
+      return res.status(500).json({ error: 'Server misconfigured: missing JWT secret' });
+    }
     const passwordHash = await bcrypt.hash(password, 10);
     const result = await pool.query(
       'INSERT INTO users (email, password_hash, auth_provider) VALUES ($1, $2, $3) RETURNING id, email, created_at',
@@ -26,6 +30,7 @@ export async function register(req, res) {
 
     res.status(201).json({ token, user: { id: user.id, email: user.email } });
   } catch (error) {
+    console.error('Register error:', error);
     if (error.code === '23505') {
       return res.status(409).json({ error: 'Email already registered' });
     }
@@ -41,6 +46,10 @@ export async function login(req, res) {
   }
 
   try {
+    if (!process.env.JWT_SECRET) {
+      console.error('JWT_SECRET is not set. Cannot sign tokens.');
+      return res.status(500).json({ error: 'Server misconfigured: missing JWT secret' });
+    }
     const result = await pool.query(
       'SELECT id, email, password_hash FROM users WHERE email = $1 AND deleted_at IS NULL',
       [email.toLowerCase()]
@@ -64,12 +73,17 @@ export async function login(req, res) {
     track(user.id, EVENTS.APP_OPEN);
     res.json({ token, user: { id: user.id, email: user.email } });
   } catch (error) {
+    console.error('Login error:', error);
     res.status(500).json({ error: 'Login failed' });
   }
 }
 
 export async function guestLogin(req, res) {
   try {
+    if (!process.env.JWT_SECRET) {
+      console.error('JWT_SECRET is not set. Cannot sign tokens.');
+      return res.status(500).json({ error: 'Server misconfigured: missing JWT secret' });
+    }
     const result = await pool.query(
       'INSERT INTO users (is_guest, auth_provider) VALUES (true, $1) RETURNING id, created_at',
       ['guest']
@@ -84,6 +98,7 @@ export async function guestLogin(req, res) {
 
     res.status(201).json({ token, user: { id: user.id, isGuest: true } });
   } catch (error) {
+    console.error('Guest login error:', error);
     res.status(500).json({ error: 'Guest login failed' });
   }
 }
@@ -96,6 +111,10 @@ export async function oauthCallback(req, res) {
   }
 
   try {
+    if (!process.env.JWT_SECRET) {
+      console.error('JWT_SECRET is not set. Cannot sign tokens.');
+      return res.status(500).json({ error: 'Server misconfigured: missing JWT secret' });
+    }
     let result = await pool.query(
       'SELECT id, email FROM users WHERE auth_provider = $1 AND provider_id = $2 AND deleted_at IS NULL',
       [provider, providerId]
@@ -120,6 +139,7 @@ export async function oauthCallback(req, res) {
     track(user.id, EVENTS.APP_OPEN);
     res.json({ token, user: { id: user.id, email: user.email } });
   } catch (error) {
+    console.error('OAuth callback error:', error);
     res.status(500).json({ error: 'OAuth authentication failed' });
   }
 }
